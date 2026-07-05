@@ -36,11 +36,19 @@ namespace PLBORDER
                     ed.WriteMessage("\nSelected object is not a polyline.");
                     return;
                 }
-
-                double plWidth = pl.ConstantWidth;
-                if (plWidth <= 0)
+                double plWidth = 0.0;
+                try
                 {
-                    ed.WriteMessage("\nPolyline does not have a constant width. Please provide global width for the selected polyline in its properties.");
+                    plWidth = pl.ConstantWidth;
+                    if (plWidth <= 0.0)
+                    {
+                        ed.WriteMessage("\nPolyline does not have a constant width. Please provide global width for the selected polyline in its properties.");
+                        return;
+                    }
+                }
+                catch(Autodesk.AutoCAD.Runtime.Exception ex)
+                {
+                    ed.WriteMessage($"\nError while accessing polyline width: {ex.Message}, Please ensure polyline has constant start and end width or a global width.");
                     return;
                 }
 
