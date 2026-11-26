@@ -15,14 +15,33 @@ namespace PLBORDER
             if (doc == null) return;
             Database db = doc.Database;
             Editor ed = doc.Editor;
+            TypedValue[] filterList = new TypedValue[]
+            {
+        new TypedValue((int)DxfCode.Start, "LWPOLYLINE")
+            };
+            SelectionFilter filter = new SelectionFilter(filterList);
 
-            PromptEntityOptions plEntity = new PromptEntityOptions("\nSelect polyline: ");
-            plEntity.SetRejectMessage("\nOnly Polyline is supported.");
-            plEntity.AddAllowedClass(typeof(Polyline), true);
-            PromptEntityResult plObj = ed.GetEntity(plEntity);
+            PromptSelectionOptions selOpts = new PromptSelectionOptions();
+            selOpts.MessageForAdding = "\nSelect polylines: ";
+            selOpts.MessageForRemoval = "\nRemove polylines: ";
+            selOpts.AllowDuplicates = false;
 
-            if (plObj.Status != PromptStatus.OK) return;
+            PromptSelectionResult selRes = ed.GetSelection(selOpts, filter);
+            if (selRes.Status != PromptStatus.OK) return;
 
+            using (SelectionSet ss = selRes.Value)
+            {
+                foreach (SelectedObject selObj in ss)
+                {
+                    if (selObj == null) continue;
+
+                    // Pass selObj.ObjectId to your worker method
+                    PolylineBorderCreationWorker(doc, db, ed, selObj.ObjectId);
+                }
+            }
+        }
+        public void PolylineBorderCreationWorker(Document doc, Database db, Editor ed, ObjectId plObjId)
+        {
             ObjectId pplId = ObjectId.Null;
             ObjectId nplId = ObjectId.Null;
             ObjectId startLineId = ObjectId.Null;
@@ -30,7 +49,7 @@ namespace PLBORDER
 
             using (Transaction tr = db.TransactionManager.StartTransaction())
             {
-                Polyline pl = tr.GetObject(plObj.ObjectId, OpenMode.ForRead) as Polyline;
+                Polyline pl = tr.GetObject(plObjId, OpenMode.ForRead) as Polyline;
                 if (pl == null)
                 {
                     ed.WriteMessage("\nSelected object is not a polyline.");
